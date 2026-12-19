@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VEXA OS-1 | JARVIS AI V6.1</title>
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@600;900&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#050811;--panel:#0c1426;--panel2:#121e38;--accent:#00e5ff;--purple:#7c4dff;--text:#eaf2ff;--muted:#8aa0c7;--border:rgba(0,229,255,.24);--danger:#ff4d6d;--ok:#2ce59b}
+*{box-sizing:border-box;margin:0;padding:0}body{font-family:system-ui,sans-serif;background:radial-gradient(circle at top,#13254a 0%,var(--bg) 62%);color:var(--text);min-height:100vh}
+header{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:14px;background:rgba(12,20,38,.96);border-bottom:1px solid var(--border);position:sticky;top:0;z-index:10}
+.brand{font-family:Orbitron,sans-serif;font-weight:900;color:var(--accent);display:flex;gap:9px;align-items:center}.robot-face{font-size:24px;animation:glow 2s infinite}@keyframes glow{50%{opacity:.4}}
+.controls,.actions,.media-strip{display:flex;flex-wrap:wrap;gap:7px;align-items:center}select,button,input,textarea{background:var(--panel2);color:var(--text);border:1px solid var(--border);border-radius:9px;padding:9px;font-size:13px}button{cursor:pointer;transition:.2s}button:hover{border-color:var(--accent)}button:disabled{opacity:.5;cursor:not-allowed}button.primary{background:linear-gradient(135deg,var(--accent),var(--purple));color:#050811;font-weight:bold;border:0}button.active{border-color:var(--ok);color:var(--ok)}button.danger{border-color:var(--danger);color:#ff9eb0}
+main{max-width:960px;width:100%;margin:auto;padding:12px;display:flex;flex-direction:column;gap:12px}.status-bar{display:flex;flex-wrap:wrap;gap:8px;font-size:12px;color:var(--muted)}.pill{padding:5px 9px;border:1px solid var(--border);border-radius:20px;background:var(--panel2)}
+#chat{height:48vh;min-height:300px;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:12px;background:rgba(12,20,38,.8);border:1px solid var(--border);border-radius:15px}.msg{max-width:90%;padding:11px 13px;border-radius:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}.msg.user{align-self:flex-end;background:#20396b}.msg.ai{align-self:flex-start;background:var(--panel2);border:1px solid var(--border)}.meta{font-size:11px;color:var(--muted);margin-bottom:5px;display:flex;justify-content:space-between;gap:8px}.composer{display:grid;grid-template-columns:1fr auto;gap:8px}textarea{width:100%;min-height:55px;resize:vertical;background:var(--panel);font-size:15px}video,.preview-img{max-width:100%;max-height:160px;border-radius:10px;border:1px solid var(--border)}
+.modal-backdrop{display:none;position:fixed;inset:0;background:#000b;z-index:30;align-items:center;justify-content:center;padding:15px}.modal-backdrop.open{display:flex}.modal{width:100%;max-width:480px;max-height:90vh;overflow:auto;background:var(--panel);border:1px solid var(--border);border-radius:15px;padding:18px;display:flex;flex-direction:column;gap:10px}.modal label{font-size:12px;color:var(--muted)}.modal-row{display:flex;justify-content:flex-end;gap:8px}
+@media(max-width:500px){header{align-items:flex-start}.controls{width:100%}.controls select{max-width:100%}.composer{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand"><span class="robot-face">◉</span><span>VEXA OS-1</span></div>
+  <div class="controls">
+    <select id="modelSelect" aria-label="AI model">
+      <option value="gemini-3.5-flash-lite">Gemini 3.5 Flash-Lite</option>
+      <option value="chatgpt">ChatGPT</option>
+      <option value="proxy">Claude / Mixtral Proxy</option>
+    </select>
+    <select id="langSelect" aria-label="Voice language"><option value="en-US">English</option><option value="ta-IN">தமிழ்</option></select>
+    <button id="openMemoryBtn">Memory</button><button id="openKeyModal">API Keys</button><button id="permissionBtn">Permissions</button>
+  </div>
+</header>
+<main>
+  <div class="status-bar">
+    <span class="pill" id="keyStatus">API: Not connected</span><span class="pill" id="permissionStatus">Permissions: Not checked</span>
+    <label class="pill"><input type="checkbox" id="reasoningToggle" checked> Deep Brain</label>
+    <label class="pill"><input type="checkbox" id="autoSpeakToggle" checked> Auto Voice</label>
+  </div>
+  <div class="media-strip">
+    <button id="toggleCam">Camera</button><button id="snapBtn" disabled>Capture</button>
+    <input type="file" id="photoInput" accept="image/*" hidden><button id="uploadBtn">Upload Photo</button><button id="clearMedia" class="danger">Clear Media</button>
+    <video id="video" autoplay playsinline style="display:none"></video><img id="previewImg" class="preview-img" alt="Photo preview" style="display:none">
+  </div>
+  <div id="chat"><div class="msg ai"><div class="meta">VEXA OS-1 • ONLINE</div>Hello! I am JARVIS V6.1. Your personal AI assistant is ready.</div></div>
+  <div class="actions">
+    <button id="micBtn">🎤 Speak</button><button id="wakeBtn">👂 Hands-Free: OFF</button><button id="stopSpeakBtn">🔇 Stop Voice</button><button id="notifyBtn">🔔 Enable Notifications</button><button id="exportBtn">💾 Export Chat</button><button id="clearHistoryBtn" class="danger">Clear Chat</button>
+  </div>
+  <div class="composer"><textarea id="promptInput" placeholder="Ask JARVIS in English or Tamil..."></textarea><button id="sendBtn" class="primary">SEND</button></div>
+</main>
+<div id="keyModal" class="modal-backdrop"><div class="modal"><h3>API Settings</h3><label>Gemini API Key</label><input type="password" id="geminiKey" placeholder="Gemini API key" autocomplete="off"><label>OpenAI API Key</label><input type="password" id="openaiKey" placeholder="OpenAI API key" autocomplete="off"><label>Custom Proxy URL</label><input type="url" id="proxyUrl" placeholder="https://your-server.example/chat"><div class="modal-row"><button id="closeKeyModal">Cancel</button><button id="saveKeysBtn" class="primary">Save</button></div></div></div>
+<div id="memoryModal" class="modal-backdrop"><div class="modal"><h3>Personal Memory</h3><label>Facts and preferences for JARVIS</label><textarea id="memoryInput" rows="6"></textarea><div class="modal-row"><button id="closeMemoryModal">Cancel</button><button id="saveMemoryBtn" class="primary">Save Memory</button></div></div></div>
+<script>
+"use strict";
+const KEYS={gemini:"vexa_gemini_key",openai:"vexa_openai_key",proxy:"vexa_proxy_url",history:"vexa_chat_history",memory:"vexa_personal_memory"};
+const $=id=>document.getElementById(id);
+const chatEl=$("chat"),promptInput=$("promptInput"),modelSelect=$("modelSelect"),langSelect=$("langSelect"),videoEl=$("video"),previewImg=$("previewImg"),snapBtn=$("snapBtn");
+let stream=null,attachedDataUrl=null,handsFree=false,wakeRec=null,busy=false,history=[];
+try{const saved=JSON.parse(localStorage.getItem(KEYS.history)||"[]");if(Array.isArray(saved))history=saved;}catch{history=[];}
+function saveHistory(){try{history=history.slice(-40);localStorage.setItem(KEYS.history,JSON.stringify(history));}catch(e){console.warn("History storage error",e);}}
+function appendMessage(role,message,model="System",save=true){const div=document.createElement("div");div.className="msg "+(role==="user"?"user":"ai");const meta=document.createElement("div");meta.className="meta";const label=document.createElement("span");label.textContent=role==="user"?"You":"JARVIS • "+model;meta.appendChild(label);if(role!=="user"){const copy=document.createElement("button");copy.textContent="Copy";copy.onclick=async()=>{try{await navigator.clipboard.writeText(message);copy.textContent="Copied";setTimeout(()=>copy.textContent="Copy",1200);}catch{copy.textContent="Unavailable";}};meta.appendChild(copy);}div.appendChild(meta);div.appendChild(document.createTextNode(message));chatEl.appendChild(div);chatEl.scrollTop=chatEl.scrollHeight;if(save){history.push({role,text:message,model,time:new Date().toISOString()});saveHistory();}}
+function renderHistory(){if(!history.length)return;chatEl.innerHTML="";history.forEach(h=>appendMessage(h.role,h.text,h.model||"System",false));}
+function speak(message){if(!$('autoSpeakToggle').checked||!("speechSynthesis" in window))return;speechSynthesis.cancel();const utter=new SpeechSynthesisUtterance(message.replace(/[*#`]/g,""));utter.lang=langSelect.value;speechSynthesis.speak(utter);}
+function updateKeyStatus(){const connected=[];if(localStorage.getItem(KEYS.gemini))connected.push("Gemini");if(localStorage.getItem(KEYS.openai))connected.push("OpenAI");if(localStorage.getItem(KEYS.proxy))connected.push("Proxy");$("keyStatus").textContent=connected.length?"Connected: "+connected.join(", "):"API: Not connected";}
+$("openKeyModal").onclick=()=>{$("geminiKey").value=localStorage.getItem(KEYS.gemini)||"";$("openaiKey").value=localStorage.getItem(KEYS.openai)||"";$("proxyUrl").value=localStorage.getItem(KEYS.proxy)||"";$("keyModal").classList.add("open");};
+$("closeKeyModal").onclick=()=>$("keyModal").classList.remove("open");
+$("saveKeysBtn").onclick=()=>{localStorage.setItem(KEYS.gemini,$("geminiKey").value.trim());localStorage.setItem(KEYS.openai,$("openaiKey").value.trim());localStorage.setItem(KEYS.proxy,$("proxyUrl").value.trim());$("keyModal").classList.remove("open");updateKeyStatus();appendMessage("ai","API settings saved on this device.");};
+$("openMemoryBtn").onclick=()=>{$("memoryInput").value=localStorage.getItem(KEYS.memory)||"";$("memoryModal").classList.add("open");};
+$("closeMemoryModal").onclick=()=>$("memoryModal").classList.remove("open");
+$("saveMemoryBtn").onclick=()=>{localStorage.setItem(KEYS.memory,$("memoryInput").value.trim());$("memoryModal").classList.remove("open");appendMessage("ai","Personal memory updated.");};
+async function requestNotificationPermission(){if(!("Notification" in window)){appendMessage("ai","Notifications are not supported in this browser.");return;}if(!window.isSecureContext){appendMessage("ai","Notifications require HTTPS or localhost.");return;}if(Notification.permission==="granted"){appendMessage("ai","Notifications are already enabled.");updatePermissionStatus();return;}if(Notification.permission==="denied"){appendMessage("ai","Notifications are blocked. Allow them in your browser site settings.");updatePermissionStatus();return;}try{const permission=await Notification.requestPermission();appendMessage("ai",permission==="granted"?"Notification permission granted.":"Notification permission was not granted.");updatePermissionStatus();}catch(e){appendMessage("ai","Notification error: "+e.message);}}
+$("notifyBtn").onclick=requestNotificationPermission;
+function showNotification(title,message){if(!("Notification" in window)||Notification.permission!=="granted"||document.visibilityState==="visible")return;try{new Notification(title,{body:message});}catch(e){console.warn(e);}}
+async function checkAppPermissions(){const results=[];if(!navigator.mediaDevices)results.push("Camera: unavailable in this context");else{try{const r=await navigator.permissions.query({name:"camera"});results.push("Camera: "+r.state);}catch{results.push("Camera: check when opened");}}try{const r=await navigator.permissions.query({name:"microphone"});results.push("Microphone: "+r.state);}catch{results.push("Microphone: check when opened");}results.push("Notifications: "+(("Notification" in window)?Notification.permission:"unsupported"));$("permissionStatus").textContent="Permissions checked";appendMessage("ai",results.join("\n"));return results;}
+function updatePermissionStatus(){$("permissionStatus").textContent="Notifications: "+(("Notification" in window)?Notification.permission:"unsupported");}
+$("permissionBtn").onclick=checkAppPermissions;
+$("toggleCam").onclick=async()=>{if(stream){stream.getTracks().forEach(t=>t.stop());stream=null;videoEl.srcObject=null;videoEl.style.display="none";snapBtn.disabled=true;$("toggleCam").textContent="Camera";return;}try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"}},audio:false});videoEl.srcObject=stream;videoEl.style.display="block";snapBtn.disabled=false;$("toggleCam").textContent="Close Camera";}catch(e){appendMessage("ai","Camera error: "+e.message);}};
+snapBtn.onclick=()=>{if(!videoEl.videoWidth)return;const canvas=document.createElement("canvas");canvas.width=videoEl.videoWidth;canvas.height=videoEl.videoHeight;canvas.getContext("2d").drawImage(videoEl,0,0);attachedDataUrl=canvas.toDataURL("image/jpeg",.8);previewImg.src=attachedDataUrl;previewImg.style.display="block";};
+$("uploadBtn").onclick=()=>$("photoInput").click();
+$("photoInput").onchange=e=>{const file=e.target.files?.[0];if(!file)return;if(!file.type.startsWith("image/")){appendMessage("ai","Please select an image file.");return;}if(file.size>8*1024*1024){appendMessage("ai","Image is too large. Choose an image under 8 MB.");return;}const reader=new FileReader();reader.onload=()=>{attachedDataUrl=reader.result;previewImg.src=attachedDataUrl;previewImg.style.display="block";};reader.readAsDataURL(file);};
+$("clearMedia").onclick=()=>{attachedDataUrl=null;previewImg.src="";previewImg.style.display="none";$("photoInput").value="";};
+const SpeechRec=window.SpeechRecognition||window.webkitSpeechRecognition;
+$("micBtn").onclick=()=>{if(!SpeechRec){appendMessage("ai","Speech recognition is not supported in this browser.");return;}const rec=new SpeechRec();rec.lang=langSelect.value;rec.continuous=false;rec.onresult=e=>{promptInput.value=e.results[0][0].transcript;sendPrompt();};rec.onerror=e=>appendMessage("ai","Microphone error: "+e.error);try{rec.start();}catch(e){appendMessage("ai","Microphone: "+e.message);}};
+function startWakeLoop(){if(!SpeechRec||!handsFree)return;wakeRec=new SpeechRec();wakeRec.lang=langSelect.value;wakeRec.continuous=false;wakeRec.onresult=e=>{const heard=e.results[0][0].transcript.trim();if(/jarvis|ஜார்விஸ்/i.test(heard)){const cleaned=heard.replace(/hey\s+jarvis|jarvis|ஜார்விஸ்/gi,"").trim();promptInput.value=cleaned||"Hello Jarvis";sendPrompt();}};wakeRec.onend=()=>{if(handsFree)setTimeout(()=>{if(handsFree)startWakeLoop();},700);};wakeRec.onerror=()=>{if(handsFree)setTimeout(()=>{if(handsFree)startWakeLoop();},1200);};try{wakeRec.start();}catch{}}
+$("wakeBtn").onclick=()=>{if(!SpeechRec){appendMessage("ai","Hands-Free needs a supported browser.");return;}handsFree=!handsFree;$("wakeBtn").textContent=handsFree?"👂 Hands-Free: ON":"👂 Hands-Free: OFF";$("wakeBtn").classList.toggle("active",handsFree);if(handsFree)startWakeLoop();else wakeRec?.stop();};
+$("stopSpeakBtn").onclick=()=>{if("speechSynthesis" in window)speechSynthesis.cancel();};
+async function callModel(model,prompt,imageData){const memory=localStorage.getItem(KEYS.memory)||"";const systemInstruction=[$("reasoningToggle").checked?"You are JARVIS V6.1, a helpful personal AI assistant. Give thoughtful, accurate and actionable answers.":"You are JARVIS V6.1. Give concise and direct answers.","Reply in the same language as the user, including Tamil or English.",memory?"Personal memory:\n"+memory:""].filter(Boolean).join("\n\n");
+// Exclude the current user message because it is added separately below.
+const previous=history.slice(0,-1).slice(-10);
+if(model.startsWith("gemini")){const key=localStorage.getItem(KEYS.gemini);if(!key)throw new Error("Add your Gemini API key first.");const contents=previous.map(h=>({role:h.role==="user"?"user":"model",parts:[{text:h.text}]}));const parts=[{text:prompt}];if(imageData){const split=imageData.split(",");const mimeType=split[0].match(/data:(.*);base64/)?.[1]||"image/jpeg";parts.push({inlineData:{mimeType,data:split[1]}});}contents.push({role:"user",parts});const response=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{method:"POST",headers:{"Content-Type":"application/json","x-goog-api-key":key},body:JSON.stringify({systemInstruction:{parts:[{text:systemInstruction}]},contents,generationConfig:{temperature:.7}})});const data=await response.json();if(!response.ok)throw new Error(data.error?.message||"Gemini API error");return data.candidates?.[0]?.content?.parts?.map(p=>p.text||"").join("")||"Empty response.";}
+if(model==="chatgpt"){const key=localStorage.getItem(KEYS.openai);if(!key)throw new Error("Add your OpenAI API key first.");if(imageData)throw new Error("Photo analysis is currently configured for Gemini.");const messages=[{role:"system",content:systemInstruction},...previous.map(h=>({role:h.role==="user"?"user":"assistant",content:h.text})),{role:"user",content:prompt}];const response=await fetch("https://api.openai.com/v1/chat/completions",{method:"POST",headers:{"Content-Type":"application/json",Authorization:"Bearer "+key},body:JSON.stringify({model:"gpt-4o-mini",messages})});const data=await response.json();if(!response.ok)throw new Error(data.error?.message||"OpenAI API error");return data.choices?.[0]?.message?.content||"Empty response.";}
+if(model==="proxy"){const url=localStorage.getItem(KEYS.proxy);if(!url)throw new Error("Add your proxy URL first.");const response=await fetch(url,{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({model:"claude",prompt,systemInstruction,history:previous})});const data=await response.json();if(!response.ok)throw new Error(data.error||"Proxy error");return data.reply||data.text||"Empty response.";}throw new Error("Unsupported model.");}
+async function handleIncomingMessage(userMessage,chatHistory){return callModel(modelSelect.value,userMessage,null);}
+async function sendPrompt(){if(busy)return;const prompt=promptInput.value.trim();if(!prompt&&!attachedDataUrl)return;const image=attachedDataUrl,userText=prompt||"[Attached Image]";appendMessage("user",userText,modelSelect.value);promptInput.value="";attachedDataUrl=null;previewImg.src="";previewImg.style.display="none";$("photoInput").value="";const thinking=document.createElement("div");thinking.className="msg ai";thinking.textContent="JARVIS is thinking...";chatEl.appendChild(thinking);chatEl.scrollTop=chatEl.scrollHeight;busy=true;$("sendBtn").disabled=true;try{const reply=await callModel(modelSelect.value,userText,image);thinking.remove();appendMessage("ai",reply,modelSelect.value);speak(reply);showNotification("JARVIS V6.1","Your reply is ready.");}catch(e){thinking.remove();appendMessage("ai","Error: "+e.message,modelSelect.value,false);}finally{busy=false;$("sendBtn").disabled=false;}}
+$("sendBtn").onclick=sendPrompt;promptInput.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendPrompt();}});
+$("exportBtn").onclick=()=>{const content=history.map(h=>"["+h.role.toUpperCase()+" - "+(h.model||"System")+"]\n"+h.text).join("\n\n---\n\n");const blob=new Blob([content],{type:"text/plain"});const url=URL.createObjectURL(blob);const a=document.createElement("a");a.href=url;a.download="VEXA-OS1-chat.txt";a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);};
+$("clearHistoryBtn").onclick=()=>{if(!confirm("Clear all chat history?"))return;history=[];localStorage.removeItem(KEYS.history);chatEl.innerHTML="";};
+updateKeyStatus();updatePermissionStatus();renderHistory();window.addEventListener("beforeunload",()=>{if(stream)stream.getTracks().forEach(t=>t.stop());});
+</script>
+</body>
+</html>
